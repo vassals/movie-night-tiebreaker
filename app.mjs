@@ -1,4 +1,4 @@
-import {cleanTitles,choose,readShared,MAX_TITLE} from './logic.mjs';
+import {cleanTitles,choose,readShared,MAX_TITLE,shortlistHash,readShortlist} from './logic.mjs';
 const el=id=>document.getElementById(id);
 let titles=[],ballots=[],people=2,winner=null;
 const show=(id,focus)=>{
@@ -7,7 +7,22 @@ const show=(id,focus)=>{
 };
 const showPass=()=>{el('pass-title').textContent=`Pass to voter ${ballots.length+1} of ${people}`;show('pass','pass-title');};
 function showShared(){const name=readShared(location.hash);el('shared').hidden=!name;el('shared-name').textContent=name;}
-showShared();addEventListener('hashchange',showShared);
+function loadShortlist() {
+  const shortlist=readShortlist(location.hash);
+  if (!shortlist.length || el('setup').hidden) return;
+  el('shortlist').value=shortlist.join('\n');
+  el('setup-status').textContent='Shortlist loaded. Pick your group size or edit the list.';
+}
+showShared();loadShortlist();
+addEventListener('hashchange',()=>{showShared();loadShortlist();});
+el('copy-ballot').onclick=async()=>{
+  const hash=shortlistHash(el('shortlist').value);
+  el('manual-ballot').hidden=true;
+  if(!hash){el('setup-status').textContent='Enter 2–8 distinct titles, no longer than 75 characters each.';el('shortlist').focus();return;}
+  const url=`${location.origin}${location.pathname}${hash}`;
+  try {await navigator.clipboard.writeText(url);el('setup-status').textContent='Shortlist link copied. Only titles are included.';}
+  catch {el('manual-ballot').hidden=false;el('manual-ballot-link').value=url;el('manual-ballot-link').select();el('setup-status').textContent='Copy the selected link to share your shortlist.';}
+};
 el('example').onclick=()=>{el('shortlist').value='Klaus\nHome Alone\nSpirited Away';el('shortlist').focus();};
 el('setup-form').onsubmit=e=>{
   e.preventDefault();titles=cleanTitles(el('shortlist').value);
