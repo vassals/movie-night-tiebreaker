@@ -21,3 +21,16 @@ export function readShared(hash) {
   if (!hash.startsWith('#pick=') || hash.length>975) return '';
   try { const title=decodeURIComponent(hash.slice(6)).trim(); return title && title.length<=MAX_TITLE && !/[\u0000-\u001f\u007f]/u.test(title) ? title:''; } catch {return '';}
 }
+
+const validShortlist = titles => titles.length >= 2 && titles.length <= 8 && titles.every(t => t.length <= MAX_TITLE && !/[\u0000-\u001f\u007f]/u.test(t));
+export function shortlistHash(text) {
+  const titles = cleanTitles(text);
+  return validShortlist(titles) ? '#ballot=' + encodeURIComponent(titles.join('\n').toWellFormed()) : '';
+}
+export function readShortlist(hash) {
+  if (!hash.startsWith('#ballot=') || hash.length > 5600) return [];
+  try {
+    const titles = cleanTitles(decodeURIComponent(hash.slice(8)));
+    return validShortlist(titles) ? titles : [];
+  } catch { return []; }
+}
